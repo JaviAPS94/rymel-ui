@@ -40,7 +40,33 @@ export interface NavbarProps {
   /** Enlaces extra del menú de cuenta (perfil, configuración…). */
   accountItems?: NavItem[];
   onLogout?: () => void;
+  /**
+   * Ancho desde el que se ve la barra completa; por debajo, el menú de
+   * pantalla completa. Por omisión `lg` (1024 px); `xl` (1280 px) deja sitio
+   * a una barra con muchas secciones.
+   */
+  collapseBelow?: "lg" | "xl";
+  /**
+   * Barra apretada para muchas secciones: menos relleno y, por debajo de
+   * `2xl` (1536 px), las secciones sin icono. Por omisión, como siempre.
+   */
+  compact?: boolean;
 }
+
+/**
+ * Clases que dependen del ancho de corte. Literales completos para que
+ * Tailwind las encuentre al escanear la librería.
+ */
+const BREAKPOINT = {
+  lg: {
+    desktop: "lg:flex",
+    mobileOnly: "lg:hidden",
+  },
+  xl: {
+    desktop: "xl:flex",
+    mobileOnly: "xl:hidden",
+  },
+} as const;
 
 /** Cierra un menú al pulsar fuera de él o con Esc. */
 const useDismiss = (open: boolean, close: () => void) => {
@@ -65,13 +91,18 @@ const useDismiss = (open: boolean, close: () => void) => {
   return ref;
 };
 
-const navButton = (active?: boolean) =>
+const navButton = (active?: boolean, compact?: boolean) =>
   cx(
-    "flex h-11 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[10px] border-0 px-4 text-[15px] no-underline transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
+    "flex h-11 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[10px] border-0 text-[15px] no-underline transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
+    compact ? "px-3" : "px-4",
     active
       ? "bg-white/10 font-semibold text-white"
       : "bg-transparent font-medium text-white/80 hover:bg-white/10 hover:text-white",
   );
+
+/** Icono de una sección en la barra; en modo apretado, solo desde `2xl`. */
+const SectionIcon = ({ icon, compact }: { icon?: ReactNode; compact?: boolean }) =>
+  icon ? (compact ? <span className="hidden 2xl:flex">{icon}</span> : <>{icon}</>) : null;
 
 const menuPanel = "absolute top-[54px] z-50 rounded-2xl bg-white shadow-menu";
 
@@ -110,7 +141,7 @@ const MenuLink = ({ item, onNavigate }: { item: NavItem; onNavigate: () => void 
   );
 };
 
-const SectionMenu = ({ section }: { section: NavSection }) => {
+const SectionMenu = ({ section, compact }: { section: NavSection; compact?: boolean }) => {
   const [open, setOpen] = useState(false);
   const ref = useDismiss(open, () => setOpen(false));
   return (
@@ -120,9 +151,9 @@ const SectionMenu = ({ section }: { section: NavSection }) => {
         aria-haspopup="true"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={cx(navButton(section.active), open && "bg-white/20")}
+        className={cx(navButton(section.active, compact), open && "bg-white/20")}
       >
-        {section.icon}
+        <SectionIcon icon={section.icon} compact={compact} />
         {section.label}
         <Chevron open={open} />
       </button>
@@ -285,11 +316,19 @@ const Brand = ({
   );
 };
 
-const MobileMenu = ({ props, onClose }: { props: NavbarProps; onClose: () => void }) => {
+const MobileMenu = ({
+  props,
+  onClose,
+  mobileOnly,
+}: {
+  props: NavbarProps;
+  onClose: () => void;
+  mobileOnly: string;
+}) => {
   const Link = useLinkComponent();
   const { sections, createActions = [], user, onLogout, accountItems } = props;
   return (
-    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-rymel-blue text-white lg:hidden">
+    <div className={cx("fixed inset-0 z-50 flex flex-col overflow-hidden bg-rymel-blue text-white", mobileOnly)}>
       <div className="h-[3px] shrink-0 bg-rymel-yellow" />
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 pl-5 pr-4">
         <Brand brand={props.brand ?? {}} onClick={onClose} />
@@ -413,10 +452,22 @@ const MobileMenu = ({ props, onClose }: { props: NavbarProps; onClose: () => voi
 
 /**
  * Barra de navegación: abre la banda índigo que continúa `PageHeader`.
- * En pantallas estrechas (< lg) pasa a un menú de pantalla completa.
+ * En pantallas estrechas (< lg, o < xl con `collapseBelow="xl"`) pasa a un
+ * menú de pantalla completa.
  */
 export const Navbar = (props: NavbarProps) => {
-  const { brand = {}, sections, createActions = [], createLabel = "Crear", user, accountItems, onLogout } = props;
+  const {
+    brand = {},
+    sections,
+    createActions = [],
+    createLabel = "Crear",
+    user,
+    accountItems,
+    onLogout,
+    collapseBelow = "lg",
+    compact = false,
+  } = props;
+  const breakpoint = BREAKPOINT[collapseBelow];
   const [mobileOpen, setMobileOpen] = useState(false);
   const Link = useLinkComponent();
 
@@ -424,28 +475,33 @@ export const Navbar = (props: NavbarProps) => {
     <header className="relative z-40 bg-rymel-blue">
       <div className="h-[3px] bg-rymel-yellow" />
       <div aria-hidden="true" className="rm-dots pointer-events-none absolute inset-y-0 right-0 w-[46%]" />
-      <div className="relative mx-auto flex h-[72px] max-w-[1280px] items-center gap-8 px-4 sm:px-8">
+      <div
+        className={cx(
+          "relative mx-auto flex h-[72px] max-w-[1280px] items-center px-4 sm:px-8",
+          compact ? "gap-6" : "gap-8",
+        )}
+      >
         <Brand brand={brand} />
 
-        <nav aria-label="Principal" className="hidden flex-1 items-center gap-1 lg:flex">
+        <nav aria-label="Principal" className={cx("hidden flex-1 items-center gap-1", breakpoint.desktop)}>
           {sections.map((section) =>
             section.items ? (
-              <SectionMenu key={section.label} section={section} />
+              <SectionMenu key={section.label} section={section} compact={compact} />
             ) : (
               <Link
                 key={section.label}
                 href={section.href ?? "/"}
                 aria-current={section.active ? "page" : undefined}
-                className={navButton(section.active)}
+                className={navButton(section.active, compact)}
               >
-                {section.icon}
+                <SectionIcon icon={section.icon} compact={compact} />
                 {section.label}
               </Link>
             ),
           )}
         </nav>
 
-        <div className="ml-auto hidden items-center gap-4 lg:flex">
+        <div className={cx("ml-auto hidden items-center gap-4", breakpoint.desktop)}>
           {createActions.length > 0 && <CreateMenu actions={createActions} label={createLabel} />}
           {createActions.length > 0 && user && (
             <span aria-hidden="true" className="h-7 w-px bg-white/[.18]" />
@@ -458,13 +514,18 @@ export const Navbar = (props: NavbarProps) => {
           aria-label="Abrir menú"
           aria-expanded={mobileOpen}
           onClick={() => setMobileOpen(true)}
-          className="ml-auto flex size-11 cursor-pointer items-center justify-center rounded-xl border-0 bg-white/10 text-white lg:hidden"
+          className={cx(
+            "ml-auto flex size-11 cursor-pointer items-center justify-center rounded-xl border-0 bg-white/10 text-white",
+            breakpoint.mobileOnly,
+          )}
         >
           <IconMenu size={20} />
         </button>
       </div>
 
-      {mobileOpen && <MobileMenu props={props} onClose={() => setMobileOpen(false)} />}
+      {mobileOpen && (
+        <MobileMenu props={props} onClose={() => setMobileOpen(false)} mobileOnly={breakpoint.mobileOnly} />
+      )}
     </header>
   );
 };
