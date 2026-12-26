@@ -12,13 +12,38 @@
   background-size: 22px 22px;
 }
 
+/*
+ * Ancho máximo común de la barra, la cabecera y el cuerpo de pantalla, para
+ * que los tres queden alineados. Hasta 1535 px es el de siempre (1280 px); en
+ * pantallas grandes crece para no dejar tanto vacío a los lados. Una app puede
+ * fijar otro valor redefiniendo --rm-page-max.
+ */
+:root {
+  --rm-page-max: 1280px;
+}
+@media (min-width: 1536px) {
+  :root {
+    --rm-page-max: 1520px;
+  }
+}
+@media (min-width: 1920px) {
+  :root {
+    --rm-page-max: 1800px;
+  }
+}
+@media (min-width: 2560px) {
+  :root {
+    --rm-page-max: 2240px;
+  }
+}
+
 /* Cuerpo de pantalla: sube 72 px sobre la banda índigo de la cabecera. */
 :where(.rm-page) {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 1280px;
+  max-width: var(--rm-page-max, 1280px);
   margin: -72px auto 0;
   padding: 0 16px 64px;
 }

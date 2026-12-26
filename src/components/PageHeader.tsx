@@ -73,7 +73,7 @@ export const PageHeader = ({
       />
       <section
         className={cx(
-          "relative mx-auto flex max-w-[1280px] flex-col gap-4 px-4 pb-28 sm:px-8",
+          "relative mx-auto flex max-w-[var(--rm-page-max,1280px)] flex-col gap-4 px-4 pb-28 sm:px-8",
           back ? "pt-7" : "pt-10",
         )}
       >

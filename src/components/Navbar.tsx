@@ -477,7 +477,7 @@ export const Navbar = (props: NavbarProps) => {
       <div aria-hidden="true" className="rm-dots pointer-events-none absolute inset-y-0 right-0 w-[46%]" />
       <div
         className={cx(
-          "relative mx-auto flex h-[72px] max-w-[1280px] items-center px-4 sm:px-8",
+          "relative mx-auto flex h-[72px] max-w-[var(--rm-page-max,1280px)] items-center px-4 sm:px-8",
           compact ? "gap-6" : "gap-8",
         )}
       >
